@@ -1,4 +1,5 @@
 import { BarlowCondensed_600SemiBold } from '@expo-google-fonts/barlow-condensed/600SemiBold';
+import { TiltWarp_400Regular } from '@expo-google-fonts/tilt-warp/400Regular';
 import { useFonts } from 'expo-font';
 import { SplashScreen, Stack, type ErrorBoundaryProps } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
@@ -10,7 +11,7 @@ import { Text } from '@/components/text';
 import { reportError } from '@/lib/errors';
 import { SessionProvider, useSession } from '@/lib/session';
 import { isConfigured } from '@/lib/supabase';
-import { colors, headingFont } from '@/theme';
+import { colors, displayFont, headingFont } from '@/theme';
 
 void SplashScreen.preventAutoHideAsync();
 
@@ -29,7 +30,7 @@ export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
 }
 
 export default function RootLayout() {
-  const [fontsLoaded, fontError] = useFonts({ [headingFont]: BarlowCondensed_600SemiBold });
+  const [fontsLoaded, fontError] = useFonts({ [headingFont]: BarlowCondensed_600SemiBold, [displayFont]: TiltWarp_400Regular });
   if (!fontsLoaded && !fontError) return null;
   if (!isConfigured) return <NotConfigured />;
   return (

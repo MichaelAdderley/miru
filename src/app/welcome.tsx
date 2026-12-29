@@ -1,14 +1,14 @@
 import * as AppleAuthentication from 'expo-apple-authentication';
+import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Image, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/button';
-import { Text } from '@/components/text';
 import { signInWithApple } from '@/lib/sign-in';
-import { colors, margin, radius } from '@/theme';
+import { displayFont } from '@/theme';
 
 export default function Welcome() {
   const insets = useSafeAreaInsets();
@@ -29,39 +29,35 @@ export default function Welcome() {
 
   return (
     <View style={styles.page}>
-      <Image source={require('../../assets/welcome.jpg')} style={styles.image} accessible={false} />
       <StatusBar style="dark" />
-      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 16 }]} alwaysBounceVertical={false}>
-        <View style={styles.panel}>
-          <Text kind="title" style={styles.light}>See it on you first</Text>
-          <Text style={styles.light}>Try outfits on a 3D version of you.</Text>
-          {message ? <Text accessibilityLiveRegion="polite" style={styles.light}>{message}</Text> : null}
-          <View style={styles.buttons}>
-            {apple && !busy ? (
-              <AppleAuthentication.AppleAuthenticationButton
-                buttonType={AppleAuthentication.AppleAuthenticationButtonType.CONTINUE}
-                buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle.WHITE}
-                cornerRadius={radius}
-                style={styles.apple}
-                onPress={continueWithApple}
-              />
-            ) : null}
-            {busy ? <ActivityIndicator color="#FFFFFF" style={styles.apple} /> : null}
-            <Button kind="light" label="Continue with email" disabled={busy} onPress={() => router.push('/email')} />
-          </View>
-        </View>
-      </ScrollView>
+      <Image source={require('../../assets/welcome.jpg')} contentFit="cover" contentPosition="top" style={StyleSheet.absoluteFill} accessible={false} />
+      <Image source={require('../../assets/logo.svg')} style={[styles.logo, { top: insets.top + 12.5 }]} accessibilityLabel="Miru" accessible />
+      <View style={[styles.bottom, { paddingBottom: Math.max(insets.bottom, 14) + 10 }]}>
+        <Text accessibilityRole="header" maxFontSizeMultiplier={1.2} style={styles.title}>SEE IT ON YOU.{'\n'}KNOW IT’S REAL.</Text>
+        {message ? <Text accessibilityLiveRegion="polite" style={styles.message}>{message}</Text> : null}
+        <Button kind="black" label="Continue with Email" disabled={busy} onPress={() => router.push('/email')} />
+        {apple && !busy ? (
+          <AppleAuthentication.AppleAuthenticationButton
+            buttonType={AppleAuthentication.AppleAuthenticationButtonType.CONTINUE}
+            buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle.WHITE}
+            cornerRadius={14}
+            style={styles.apple}
+            onPress={continueWithApple}
+          />
+        ) : null}
+        {busy ? <ActivityIndicator color="#000000" style={[styles.apple, styles.waiting]} /> : null}
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  page: { flex: 1, backgroundColor: colors.dark },
-  image: { position: 'absolute', width: '100%', height: '100%', resizeMode: 'cover' },
-  content: { flexGrow: 1, justifyContent: 'flex-end' },
-  // Large text grows upwards over the picture, so the words bring their own dark background.
-  panel: { padding: margin, paddingTop: 72, gap: 8, experimental_backgroundImage: 'linear-gradient(to bottom, rgba(31, 27, 24, 0) 0px, #1F1B18 72px)' },
-  light: { color: '#FFFFFF' },
-  buttons: { gap: 12, marginTop: 16 },
-  apple: { height: 50, width: '100%' },
+  page: { flex: 1, backgroundColor: '#000000' },
+  logo: { position: 'absolute', alignSelf: 'center', width: 45.617, height: 35.2176 },
+  bottom: { flex: 1, justifyContent: 'flex-end', paddingHorizontal: 16, gap: 8 },
+  // In the design the words sit 9 points right of the middle.
+  title: { left: 9, marginBottom: 7, fontFamily: displayFont, fontSize: 34, lineHeight: 34, color: '#FFFFFF', textAlign: 'center' },
+  message: { padding: 12, borderRadius: 14, borderCurve: 'continuous', overflow: 'hidden', backgroundColor: '#FFFFFF', color: '#000000', fontSize: 15, lineHeight: 21, textAlign: 'center' },
+  apple: { height: 54, width: '100%' },
+  waiting: { backgroundColor: '#FFFFFF', borderRadius: 14, borderCurve: 'continuous' },
 });

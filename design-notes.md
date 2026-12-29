@@ -50,7 +50,7 @@ Values were sampled from the screenshots, so they are close but not exact. Sizes
 
 ## Screens
 
-- **Welcome:** full-screen image fading to dark, one short line, then "Continue with Apple" (following Apple's button rules) and "Continue with email". Terms and Privacy links below. No guest option, because avatars need an account. We need our own image, such as a rendered avatar.
+- **Welcome:** follows the "Start" screen in the Miru Figma file, drawn for a 402 × 874 screen. A full-screen photo, the logo under the clock, a two-line headline in Tilt Warp, then "Continue with Email" in black and Apple's own white button. The photo is exported from Figma at 2x, with its color changes and darker layer included. If Apple sign-in fails, a white box above the buttons says so. No guest option, because avatars need an account.
 - **Try-on viewer:** follows the product image screen. The avatar fills the screen on the pale stage. Back arrow top left. Shirt name, colors, suggested size and one action sit in a bottom sheet that pulls up.
 - **Measurements:** follows the filter screen. Condensed labels, hairline dividers, one open section at a time, action fixed at the bottom.
 - **Confirm shirt:** color circles with names under them, then size circles. The suggested size is labeled "Suggested", not shown by color alone.
@@ -67,7 +67,7 @@ Values were sampled from the screenshots, so they are close but not exact. Sizes
 - **Clear selected states.** Their pale circles are almost invisible against white, and none of the screenshots shows a selected one. Ours get a border, and fill with the accent when selected.
 - **White swatches need an outline,** or they disappear.
 - **No promotion:** no banners, badges or rewards.
-- **Text over images** only on the welcome screen, and only over the dark fade.
+- **Text over images** only on the welcome screen.
 - **Body imagery** should be neutral and suit any body type or gender.
 - Support larger text sizes and keep touch targets at 44 pt or larger.
 

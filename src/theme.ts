@@ -12,5 +12,7 @@ export const colors = {
 } as const;
 
 export const headingFont = 'BarlowCondensed_600SemiBold';
+/** For the words on the start screen. */
+export const displayFont = 'TiltWarp_400Regular';
 export const margin = 24;
 export const radius = 8;

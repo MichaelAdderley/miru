@@ -35,7 +35,8 @@
           "backgroundColor": "#FFFFFF",
           "imageWidth": 160
         }
-      ]
+      ],
+      "expo-image"
     ],
     "scheme": "miru",
     "experiments": {
