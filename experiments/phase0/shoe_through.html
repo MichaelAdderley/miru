@@ -1,0 +1,21 @@
+<!doctype html><meta charset=utf8><title>Shoe show-through check</title><pre id=o></pre>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+<script type="module">
+// Looks at the feet from 12 sides. Counts skin lying up to 1.5 cm in front of the outside of a shoe, and shoe or skin lying up to 1.5 cm in front of the pants above the hem.
+// ?n=shoe,...&who=mid,...&legs=-,p001&how=std,tool  &control=1 makes the skin 50% thicker, so finds must appear.
+import * as T from 'three';import {wear} from './wear.js';
+const q=new URLSearchParams(location.search),g=(k,d)=>(q.get(k)??d).split(','),W=420,H=420,r=new T.WebGLRenderer();r.setSize(W,H);r.outputColorSpace=T.LinearSRGBColorSpace;r.setClearColor('#000');
+const flat=(c)=>new T.MeshBasicMaterial({color:c,side:T.DoubleSide}),outside=(ax)=>{const m=flat('#fff');m.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('void main() {','varying vec3 vP,vN;void main() {vP=position;vN=normal;');s.fragmentShader=s.fragmentShader.replace('void main() {',`varying vec3 vP,vN;void main() {`).replace('#include <opaque_fragment>',`#include <opaque_fragment>\nvec2 d=vec2(abs(vP.x)-(${ax[0].toFixed(4)}),vP.z-(${ax[1].toFixed(4)}));if(vN.y<.3&&dot(d,vec2(vN.x*sign(vP.x),vN.z))<.002)gl_FragColor=vec4(1.,1.,0.,1.);`)};return m};
+const shot=()=>{const p=new Uint8Array(W*H*4),gl=r.getContext();gl.readPixels(0,0,W,H,gl.RGBA,gl.UNSIGNED_BYTE,p);return p},kind=(p,i)=>{const a=p[i]>128,b=p[i+1]>128,c=p[i+2]>128;return a&&b&&c?4:a&&b?5:a?1:b?2:0};// 1 skin 2 pants 4 shoe 5 inside of shoe
+const out=[];for(const n of g('n'))for(const w of g('who','mid,short,large,slim,curvy'))for(const l of g('legs','-,p001'))for(const how of g('how','std,tool')){let look;try{look=await wear(`base-${w}~base-${w}~${l=='-'?'-':`legs-${w}-${l}`}~in~-~closed~shoe-${w}-${n}-${how}`)}catch{out.push({n,w,l,how,missing:1});continue}
+const s=new T.Scene();s.add(look);const by={};look.traverse(o=>{if(o.isMesh)by[o.name]=o});const at=by.feet.geometry.attributes.position;let ax=[0,0],k=0;for(let i=0;i<at.count;i++)if(at.getX(i)>0&&at.getY(i)>.14&&at.getY(i)<.2){ax[0]+=at.getX(i);ax[1]+=at.getZ(i);k++}ax=ax.map(v=>v/k);
+if(q.has('control')){by.feet.geometry=by.feet.geometry.clone();const p=by.feet.geometry.attributes.position;for(let i=0;i<p.count;i++){const sx=Math.sign(p.getX(i));p.setX(i,sx*(ax[0]+(Math.abs(p.getX(i))-ax[0])*1.5));p.setZ(i,ax[1]+(p.getZ(i)-ax[1])*1.5)}}
+if(by.shirt)by.shirt.visible=false;by.shoes.material=outside(ax);by.feet.material=flat('#f00');if(by.body)by.body.material=flat('#f00');if(by.pants)by.pants.material=flat('#0f0');
+let skin=0,over=0,all=0,cloth=0;const only=(...a)=>{for(const m in by)if(m!='shirt')by[m].visible=!a.length||a.includes(m)};
+for(let v=0;v<12;v++){const a=v*Math.PI/6+.13,c=new T.OrthographicCamera(-.32,.32,.6,-.04,.1,10);c.position.set(Math.sin(a)*4,0,Math.cos(a)*4);c.lookAt(0,0,0);const to=[Math.sin(a)*.015,0,Math.cos(a)*.015],move=(m,f)=>by[m].position.add(new T.Vector3(...to).multiplyScalar(f));
+only('shoes');r.render(s,c);const sh=shot();only();r.render(s,c);const full=shot();move('shoes',1);r.render(s,c);const near=shot();move('shoes',-1);let pa,pn;if(by.pants){only('pants');r.render(s,c);pa=shot();only();move('pants',1);r.render(s,c);pn=shot();move('pants',-1)}
+for(let i=0;i<W*H*4;i+=4){if(kind(sh,i)==4){all++;if(kind(full,i)==1&&kind(near,i)==4)skin++}if(pa&&kind(pa,i)==2){cloth++;const m=kind(full,i);if(m&&m!=2&&kind(pn,i)==2)over++}}}
+out.push({n,w,l,how,skin:+(100*skin/all).toFixed(2),over:cloth?+(100*over/cloth).toFixed(2):0})}
+window.result=out;const ok=out.filter(o=>!o.missing);const sum=(h)=>{const a=ok.filter(o=>o.how==h);return a.length?`${h}: ${a.length} looks, skin over shoe: average ${(a.reduce((t,o)=>t+o.skin,0)/a.length).toFixed(2)}%, worst ${Math.max(...a.map(o=>o.skin))}%; shoe or skin over pants: worst ${Math.max(...a.map(o=>o.over))}%`:''};
+document.querySelector('#o').textContent=[`${out.length-ok.length} missing`,sum('std'),sum('tool'),...ok.sort((a,b)=>b.skin+b.over-a.skin-a.over).slice(0,30).map(o=>JSON.stringify(o))].join('\n');document.title='ready';
+</script>

@@ -1,0 +1,27 @@
+<!doctype html><html lang=en><meta charset=utf8><meta name=viewport content="width=device-width"><title>Jacket test</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:15px/1.5 system-ui;color:#4F443F;background:#fff;height:100vh;display:grid;grid-template-columns:minmax(260px,340px) 1fr}
+aside{padding:24px;overflow:auto;border-right:1px solid #EAE6E4}h1{font-size:20px;margin:0 0 16px}h2{font-size:14px;margin:20px 0 8px}
+.row{display:flex;gap:8px;flex-wrap:wrap}button{font:inherit;color:#86665A;background:#fff;border:1px solid #86665A;border-radius:8px;min-height:44px;padding:0 14px;cursor:pointer}
+button[aria-pressed=true]{background:#86665A;color:#fff}button:focus-visible{outline:3px solid #4F443F;outline-offset:2px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.grid button{padding:0;overflow:hidden;background:#F6F4F3;aspect-ratio:4/5;border-color:#EAE6E4}.grid button[aria-pressed=true]{border:3px solid #86665A;background:#F6F4F3}.grid img{width:100%;height:100%;object-fit:cover;display:block}
+main{position:relative;background:#F6F4F3;min-height:0;min-width:0;overflow:hidden}canvas{display:block;touch-action:none;cursor:grab}#photo{position:absolute;right:24px;top:24px;width:min(24%,220px);border-radius:8px}p{margin:0}
+#note{position:absolute;left:24px;bottom:20px}@media(max-width:640px){body{grid-template-columns:1fr;grid-template-rows:62vh auto}main{order:-1}aside{border:0}}
+</style>
+<aside><h1>Jacket test</h1><h2>Jacket</h2><div class=row id=front></div><h2>Shirt</h2><div class=row id=tuck></div><h2>Pants</h2><div class=row id=legs></div><h2>Body</h2><div class=row id=who></div><h2>Choose a jacket</h2><div class=grid id=pick></div></aside>
+<main><canvas aria-label="3D body wearing the selected jacket. Drag to rotate."></canvas><img id=photo alt="Product photo"><p id=note role=status></p></main>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+<script type="module">
+import * as T from 'three';import {OrbitControls} from 'three/addons/controls/OrbitControls.js';import {wear} from './wear.js';
+const jackets={'dev-34':'Tan leather jacket','dev-13':'Navy blazer','dev-20':'Yellow puffer','dev-23':'Trench coat, on a hanger','dev-29':'Bomber jacket','dev-10':'Track jacket','u3-23':'Coach jacket','u1-20':'Varsity jacket','u1-21':'Color-block shell','u2-00':'Green puffer','u2-08':'Long wool coat','dev-24':'Leather, worn open by a person','dev-31':'Soft shell','dev-25':'Velvet dinner jacket','dev-11':'Gray trench coat','u3-14':'Belted coat','u3-09':'Printed anorak','u3-10':'Long puffer','u1-13':'Blue leather blazer','u1-09':'Painted denim, back photo only'};
+const people={mid:'Medium',short:'Small',slim:'Tall, slim',curvy:'Curvy',large:'Large'},legs={p001:'Jeans','01-0':'Pleated trousers','10-0':'Very wide',none:'None'},$=s=>document.querySelector(s);
+let now={n:'dev-34',w:'mid',t:'in',f:'open',l:'p001'};
+const r=new T.WebGLRenderer({canvas:$('canvas'),antialias:true});r.setPixelRatio(Math.min(devicePixelRatio,2));r.setClearColor('#F6F4F3');const s=new T.Scene();s.add(new T.HemisphereLight('#fff','#cfc6bf',2.2));const c=new T.PerspectiveCamera(26,1,.1,20),k=new T.DirectionalLight('#fff',1.8);k.position.set(1,1.5,2);c.add(k);s.add(c);
+c.position.set(1.2,1.15,4.5);const o=new OrbitControls(c,r.domElement);o.target.set(0,.9,0);o.enablePan=false;o.minDistance=1.2;o.maxDistance=7;o.update();
+const draw=()=>r.render(s,c);o.addEventListener('change',draw);new ResizeObserver(()=>{const m=$('main');r.setSize(m.clientWidth,m.clientHeight);c.aspect=m.clientWidth/m.clientHeight;c.updateProjectionMatrix();draw()}).observe($('main'));
+let old,turn=0;async function show(){for(const b of document.querySelectorAll('button'))b.setAttribute('aria-pressed',now[b.dataset.k]==b.dataset.v);$('#tuck').querySelectorAll('button').forEach(b=>b.disabled=now.l=='none');
+$('#photo').src=`out/jacket-photos/${now.n}.jpg`;$('#note').textContent='Loading';const mine=++turn;let g;try{g=await wear(`base-${now.w}~base-${now.w}~${now.l=='none'?'-':`legs-${now.w}-${now.l}`}~${now.t}~jacket-${now.w}-${now.n}~${now.f}`)}catch(e){if(mine==turn)$('#note').textContent='This jacket could not be loaded. Build it with build_jackets.py first.';throw e}
+if(mine!=turn)return;if(old)s.remove(old);old=g;s.add(g);$('#note').textContent=jackets[now.n]+'. Drag to rotate, scroll to zoom.';draw()}
+const add=(to,key,v,html,label)=>{const b=document.createElement('button');b.dataset.k=key;b.dataset.v=v;b.innerHTML=html;if(label){b.setAttribute('aria-label',label);b.title=label}b.onclick=()=>{now[key]=v;show()};$(to).append(b)};
+add('#front','f','open','Open');add('#front','f','closed','Closed');add('#tuck','t','in','Tucked in');add('#tuck','t','out','Untucked');for(const l in legs)add('#legs','l',l,legs[l]);for(const w in people)add('#who','w',w,people[w]);for(const n in jackets)add('#pick','n',n,`<img alt="" src="out/jacket-photos/${n}.jpg">`,jackets[n]);show();
+</script>

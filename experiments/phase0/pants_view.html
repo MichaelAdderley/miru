@@ -1,0 +1,11 @@
+<!doctype html><meta charset=utf8><title>Pants close-up</title><style>body{margin:0;background:#fff;font:12px system-ui;color:#4F443F}main{display:flex;flex-wrap:wrap;gap:4px}figure{margin:0;background:#F6F4F3;text-align:center}img{display:block}</style><main></main>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+<script type="module">
+// ?shots=name:angle:height:distance,...  height is a share of the body, distance in metres
+import * as T from 'three';import {wear} from './wear.js';
+const q=new URLSearchParams(location.search),W=+(q.get('w')||420),H=+(q.get('h')||520),r=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});r.setSize(W,H);r.setClearColor('#F6F4F3');
+for(const x of q.get('shots').split(',')){const [n,a,y,d]=x.split(':'),s=new T.Scene();s.add(new T.HemisphereLight('#fff','#cfc6bf',2.2));const k=new T.DirectionalLight('#fff',1.8);k.position.set(1,2.4,2);s.add(k);
+const g={scene:await wear(n)};s.add(g.scene);const top=new T.Box3().setFromObject(g.scene).max.y,c=new T.PerspectiveCamera(26,W/H,.1,20),t=a*Math.PI/180;
+c.position.set(Math.sin(t)*d,top*y,Math.cos(t)*d);c.lookAt(0,top*y,0);r.render(s,c);const f=document.createElement('figure');f.innerHTML=`<img src="${r.domElement.toDataURL()}">${n} ${a}°`;document.querySelector('main').append(f)}
+document.title='ready';
+</script>

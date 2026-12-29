@@ -1,0 +1,14 @@
+.venv/
+.tools/
+assets/
+out/
+# these carry pictures of store products
+app-models/link-*.glb
+__pycache__/
+# never commit body or face photos
+photos/
+*.jpg
+*.jpeg
+*.heic
+*.HEIC
+*.zip

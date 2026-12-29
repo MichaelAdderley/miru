@@ -1,0 +1,27 @@
+<!doctype html><html lang=en><meta charset=utf8><meta name=viewport content="width=device-width"><title>Pants test</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:15px/1.5 system-ui;color:#4F443F;background:#fff;height:100vh;display:grid;grid-template-columns:minmax(240px,320px) 1fr}
+aside{padding:24px;overflow:auto;border-right:1px solid #EAE6E4}h1{font-size:20px;margin:0 0 16px}h2{font-size:14px;margin:20px 0 8px}
+.row{display:flex;gap:8px;flex-wrap:wrap}button{font:inherit;color:#86665A;background:#fff;border:1px solid #86665A;border-radius:8px;min-height:44px;padding:0 14px;cursor:pointer}
+button[aria-pressed=true]{background:#86665A;color:#fff}button:focus-visible{outline:3px solid #4F443F;outline-offset:2px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.grid button{padding:0;overflow:hidden;background:#F6F4F3;aspect-ratio:4/5;border-color:#EAE6E4}.grid button[aria-pressed=true]{border:3px solid #86665A;background:#F6F4F3}.grid img{width:100%;height:100%;object-fit:cover;display:block}
+main{position:relative;background:#F6F4F3;min-height:0}canvas{display:block;touch-action:none;cursor:grab}#photo{position:absolute;right:24px;top:24px;width:min(24%,220px);border-radius:8px}p{margin:0}
+#note{position:absolute;left:24px;bottom:20px}@media(max-width:640px){body{grid-template-columns:1fr;grid-template-rows:62vh auto}main{order:-1}aside{border:0}}
+</style>
+<aside><h1>Pants test</h1><h2>Shirt</h2><div class=row id=tuck></div><h2>Body</h2><div class=row id=who></div><h2>Pants</h2><div class=grid id=pick></div></aside>
+<main><canvas aria-label="3D body wearing the selected pants. Drag to rotate."></canvas><img id=photo alt="Product photo"><p id=note role=status></p></main>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+<script type="module">
+import * as T from 'three';import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+const have=new Set((await (await fetch('out/pants-names.txt')).text()).trim().split(','));
+const pants={'n032':'Painted wide jeans','19-0':'Cargo pants','p001':'Relaxed jeans','n010':'Straight jeans','11-0':'Jeans, fly open','00-0':'Tan jeans','01-0':'Pleated trousers','n042':'Paperbag trousers','10-0':'Very wide trousers','07-0':'Print track pants','25-0':'Patchwork trousers','05-0':'Navy track pants','08-0':'Joggers','n110':'Linen, on a person','n112':'Seersucker, on a person','p022':'Track pants, on a person','p041':'Side stripe leggings','n100':'Flares, back photo only'};
+const people={mid:'Medium',short:'Small',slim:'Tall, slim',curvy:'Curvy',large:'Large'},$=s=>document.querySelector(s);
+let now={n:'n032',w:'mid',t:'in'};
+const r=new T.WebGLRenderer({canvas:$('canvas'),antialias:true});r.setPixelRatio(Math.min(devicePixelRatio,2));r.setClearColor('#F6F4F3');const s=new T.Scene();s.add(new T.HemisphereLight('#fff','#cfc6bf',2.2));const c=new T.PerspectiveCamera(26,1,.1,20),k=new T.DirectionalLight('#fff',1.8);k.position.set(1,1.5,2);c.add(k);s.add(c);
+c.position.set(1.4,1,4.4);const o=new OrbitControls(c,r.domElement);o.target.set(0,.86,0);o.enablePan=false;o.minDistance=1.2;o.maxDistance=6;o.update();
+const draw=()=>r.render(s,c);o.addEventListener('change',draw);new ResizeObserver(()=>{const m=$('main');r.setSize(m.clientWidth,m.clientHeight);c.aspect=m.clientWidth/m.clientHeight;c.updateProjectionMatrix();draw()}).observe($('main'));
+let old,turn=0;async function show(){for(const b of document.querySelectorAll('button')){b.setAttribute('aria-pressed',now[b.dataset.k]==b.dataset.v);if(b.dataset.k=='w'){b.hidden=!have.has(`pants-${b.dataset.v}-${now.n}-in`)}}
+$('#photo').src=`out/pants-photos/${now.n}.jpg`;$('#note').textContent='Loading';const mine=++turn,g=(await new GLTFLoader().loadAsync(`out/glb/pants-${now.w}-${now.n}-${now.t}.glb`)).scene;if(mine!=turn)return;if(old)s.remove(old);old=g;s.add(g);$('#note').textContent=pants[now.n]+'. Drag to rotate, scroll to zoom.';draw()}
+const add=(to,key,v,html,label)=>{const b=document.createElement('button');b.dataset.k=key;b.dataset.v=v;b.innerHTML=html;if(label){b.setAttribute('aria-label',label);b.title=label}b.onclick=()=>{now[key]=v;if(!have.has(`pants-${now.w}-${now.n}-in`))now.w='mid';show()};$(to).append(b)};
+add('#tuck','t','in','Tucked in');add('#tuck','t','out','Untucked');for(const w in people)add('#who','w',w,people[w]);for(const n in pants)if(have.has(`pants-mid-${n}-in`))add('#pick','n',n,`<img alt="" src="out/pants-photos/${n}.jpg">`,pants[n]);show();
+</script>

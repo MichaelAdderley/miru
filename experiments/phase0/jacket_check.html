@@ -1,0 +1,25 @@
+<!doctype html><meta charset=utf8><title>Jacket show-through check</title><pre id=o></pre>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+<script type="module">
+// Looks at each outfit from 12 sides, twice: the jacket alone, then everything. Where the jacket's outside is seen first, no other layer may lie on top of it.
+// Something more than 5 cm in front, such as the chest before the far sleeve, is not a find.
+// It also looks for holes: anything but cloth inside the back. ?n=outfit,outfit  &control=1 skips making room, so finds must appear.
+import * as T from 'three';import {wear} from './wear.js';
+const q=new URLSearchParams(location.search),W=360,H=640,r=new T.WebGLRenderer();r.setSize(W,H);r.outputColorSpace=T.LinearSRGBColorSpace;r.setClearColor('#000');
+const flat=(c,o={})=>{const m=new T.MeshBasicMaterial({color:c,side:T.DoubleSide});if(o.arms)m.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('void main() {','varying vec3 vP;void main() {vP=position;');s.fragmentShader=s.fragmentShader.replace('void main() {',`varying vec3 vP;void main() {if(vP.y>1.28||(abs(vP.x)>.2&&vP.y>.5&&vP.y<${o.arms}))discard;`)};
+if(o.lining)m.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('void main() {','varying vec2 vU;void main() {vU=uv;');s.fragmentShader=s.fragmentShader.replace('void main() {','varying vec2 vU;void main() {').replace('#include <opaque_fragment>','#include <opaque_fragment>\nif(vU.x>.985)gl_FragColor=vec4(1.,1.,0.,1.);')};return m};
+const shot=()=>{const p=new Uint8Array(W*H*4),gl=r.getContext();gl.readPixels(0,0,W,H,gl.RGBA,gl.UNSIGNED_BYTE,p);return p},out=[];window.result=out;
+const kind=(p,i)=>{const a=p[i]>128,b=p[i+1]>128,c=p[i+2]>128;return a&&b&&c?4:a&&b?5:a?1:b?2:c?3:0};// 1 body 2 pants 3 shirt 4 jacket 5 lining
+// ?j=jacket,... builds the list itself: every body, open and closed, shirt in and out, with changing pants.
+const list=q.get('n')?.split(',')??[],legs=(q.get('legs')??'p001,10-0,01-0').split(',');q.get('j')?.split(',').forEach((j,i)=>(q.get('who')??'mid,short,large,slim,curvy').split(',').forEach((w,k)=>{for(const f of['closed','open'])for(const t of['in','out'])list.push(`base-${w}~base-${w}~${legs[(i+k)%legs.length]=='-'?'-':`legs-${w}-${legs[(i+k)%legs.length]}`}~${t}~jacket-${w}-${j}~${f}`)}));
+for(const n of list){const g=await wear(n,!q.has('control')),s=new T.Scene();s.add(g);let coat;
+g.children.forEach(o=>{if(o.name=='jacket')coat=o;o.material=o.name=='jacket'?flat('#fff',{lining:1}):o.name=='pants'?flat('#0f0'):o.name=='shirt'?flat('#00f'):flat('#f00',{arms:'2.'})});
+const b=new T.Box3().setFromObject(coat);const spot={};let bad=0,all=0,worst=0,at=0,holes=0;
+for(let v=0;v<12;v++){const a=v*Math.PI/6,c=new T.OrthographicCamera(-.45,.45,1.2,-.4,.1,10);c.position.set(Math.sin(a)*4,.4,Math.cos(a)*4);c.lookAt(0,.4,0);
+g.children.forEach(o=>o.visible=o===coat);r.render(s,c);const alone=shot();g.children.forEach(o=>o.visible=true);r.render(s,c);const full=shot();coat.position.set(Math.sin(a)*.05,0,Math.cos(a)*.05);r.render(s,c);const near=shot();coat.position.set(0,0,0);let f=0;
+for(let i=0;i<W*H*4;i+=4){const k=kind(alone,i);if(k==4){all++;const m=kind(full,i);if(m&&m<4&&kind(near,i)>=4){f++;if(!spot[m])spot[m]=[];spot[m].push([(i/4%W/W-.5)*.9,((i/4/W|0)/H-.0)*1.6])}}}
+if(v>=4&&v<=8&&!n.endsWith('open')){const y0=Math.ceil((b.min.y+.03)/1.6*H),y1=Math.floor((b.max.y-.12)/1.6*H);for(let y=y0;y<y1;y++){let l=-1,e=-1;for(let x=0;x<W;x++)if(kind(full,(y*W+x)*4)==4){if(l<0)l=x;e=x}for(let x=Math.max(l,W/2-45);x<=Math.min(e,W/2+45);x++)if(kind(full,(y*W+x)*4)!=4)holes++}}
+bad+=f;if(f>worst){worst=f;at=v*30}}
+out.push({n,share:+(100*bad/all).toFixed(3),worst,at,holes,where:Object.entries(spot).map(([k,p])=>[['','body','pants','shirt'][k],p.length,...[0,1].map(j=>p.map(q=>q[j]).sort((a,b)=>a-b)[p.length>>1].toFixed(2))].join(' '))})}
+out.sort((a,b)=>b.share-a.share||b.holes-a.holes);document.querySelector('#o').textContent=`${out.length} outfits, ${out.filter(o=>o.share||o.holes).length} with finds, worst ${out[0].share}%\nclosed: ${out.filter(o=>o.n.endsWith('closed')).length} outfits, most pixels in front of the cloth ${Math.max(0,...out.filter(o=>o.n.endsWith('closed')).map(o=>o.worst))}, most hole pixels ${Math.max(0,...out.map(o=>o.holes))}\n`+out.slice(0,40).map(o=>JSON.stringify(o)).join('\n');document.title='ready';
+</script>
