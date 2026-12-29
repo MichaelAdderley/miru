@@ -1,0 +1,12 @@
+<!doctype html><meta charset=utf8><title>Phase 0 contact sheet</title><style>body{margin:0;background:#fff;font:12px system-ui;color:#4F443F}main{display:grid;grid-template-columns:repeat(6,1fr);gap:4px}figure{margin:0;background:#F6F4F3;text-align:center}img{width:100%;display:block}</style><main></main>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+<script type="module">
+import * as T from 'three';import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+const q=new URLSearchParams(location.search),views=(q.get('views')||'0').split(',').map(Number),names=q.get('n').split(','),zoom=+(q.get('zoom')||1);
+const W=340,H=+(q.get('h')||560),r=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});r.setSize(W,H);r.setClearColor('#F6F4F3');
+for(const n of names){const s=new T.Scene();s.add(new T.HemisphereLight('#fff','#cfc6bf',2.2));const k=new T.DirectionalLight('#fff',1.8);k.position.set(1,2.4,2);s.add(k);
+const g=await new GLTFLoader().loadAsync('/experiments/phase0/out/glb/'+n+'.glb?'+Date.now());s.add(g.scene);if(q.has('red'))g.scene.traverse(o=>{if(o.isMesh&&!o.material.map)o.material=new T.MeshBasicMaterial({color:'red'})});const h=new T.Box3().setFromObject(g.scene).max.y;
+for(const a of views){const c=new T.PerspectiveCamera(26,W/H,.1,20),d=(zoom>1?1.9:4.4),y=zoom>1?h*.72:h/2;c.position.set(Math.sin(a*Math.PI/180)*d,y,Math.cos(a*Math.PI/180)*d);c.lookAt(0,y,0);r.render(s,c);
+const f=document.createElement('figure');f.innerHTML=`<img src="${r.domElement.toDataURL()}">${n} ${a}°`;document.querySelector('main').append(f)}}
+document.title='ready';
+</script>

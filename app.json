@@ -1,13 +1,14 @@
 {
   "expo": {
-    "name": "fit-check",
-    "slug": "fit-check",
+    "name": "Miru",
+    "slug": "miru",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": false,
+      "usesAppleSignIn": true
     },
     "android": {
       "adaptiveIcon": {
@@ -20,6 +21,25 @@
     },
     "web": {
       "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-asset",
+      "expo-router",
+      "expo-font",
+      "expo-sqlite",
+      "expo-apple-authentication",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "backgroundColor": "#FFFFFF",
+          "imageWidth": 160
+        }
+      ]
+    ],
+    "scheme": "miru",
+    "experiments": {
+      "typedRoutes": true
     }
   }
 }

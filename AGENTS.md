@@ -66,7 +66,14 @@ For work on Expo apps or Expo Services, start with the `expo-overview` skill. If
 
 ## Package skills
 
-No package skills are available.
+Before using or modifying a package listed below, read its relevant skill for package-specific guidance.
+
+| Package | Skill | Read |
+| --- | --- | --- |
+| &#64;supabase/middleware | create-supabase-middleware | [node_modules/&#64;supabase/middleware/skills/create-supabase-middleware/SKILL.md](node_modules/@supabase/middleware/skills/create-supabase-middleware/SKILL.md) |
+| &#64;supabase/middleware | supabase-middleware | [node_modules/&#64;supabase/middleware/skills/supabase-middleware/SKILL.md](node_modules/@supabase/middleware/skills/supabase-middleware/SKILL.md) |
+| &#64;supabase/server | supabase-server | [node_modules/&#64;supabase/server/skills/supabase-server/SKILL.md](node_modules/@supabase/server/skills/supabase-server/SKILL.md) |
+| expo-sqlite | expo-sqlite | [node_modules/expo-sqlite/skills/expo-sqlite/SKILL.md](node_modules/expo-sqlite/skills/expo-sqlite/SKILL.md) |
 
 Run `npx @expo/agent-cli skills:sync` after changing dependencies to refresh this index. Run `npx @expo/agent-cli skills:list` to see available package skills.
 

@@ -39,3 +39,14 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+# @generated expo skills start
+.agents/skills/expo-sqlite
+.agents/skills/supabase-server
+.claude/skills/expo-sqlite
+.claude/skills/supabase-server
+# @generated expo skills end
+
+# secrets for server functions
+supabase/functions/.env
+supabase/.temp/
+__pycache__/

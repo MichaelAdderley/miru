@@ -1,0 +1,72 @@
+[
+ {
+  "kind": "person",
+  "name": "person2-garden-club",
+  "link": "https://gardening-tees-gathered.liquid.mock.shop/products/garden-club"
+ },
+ {
+  "kind": "person",
+  "name": "person2-volunteer-day",
+  "link": "https://gardening-tees-gathered.liquid.mock.shop/products/volunteer-day"
+ },
+ {
+  "kind": "person",
+  "name": "person2-turning-compost",
+  "link": "https://gardening-tees-gathered.liquid.mock.shop/products/turning-compost"
+ },
+ {
+  "kind": "person",
+  "name": "person2-basil-sprig",
+  "link": "https://gardening-tees-gathered.liquid.mock.shop/products/basil-sprig"
+ },
+ {
+  "kind": "person",
+  "name": "person2-unfurling-fern",
+  "link": "https://gardening-tees-gathered.liquid.mock.shop/products/unfurling-fern"
+ },
+ {
+  "kind": "person",
+  "name": "person2-terrariums",
+  "link": "https://gardening-tees-gathered.liquid.mock.shop/products/terrariums"
+ },
+ {
+  "kind": "person",
+  "name": "person2-scoop-neck-crop",
+  "link": "https://crop-tops-tanks-muse.liquid.mock.shop/products/scoop-neck-crop"
+ },
+ {
+  "kind": "person",
+  "name": "person2-boatneck-crop",
+  "link": "https://crop-tops-tanks-muse.liquid.mock.shop/products/boatneck-crop"
+ },
+ {
+  "kind": "mannequin",
+  "name": "mannequin2-away-game",
+  "link": "https://vintage-graphic-tees-iron.liquid.mock.shop/products/away-game"
+ },
+ {
+  "kind": "flat",
+  "name": "flat2-ridge-trace",
+  "link": "https://printed-tees-cheer.liquid.mock.shop/products/ridge-trace"
+ },
+ {
+  "kind": "flat",
+  "name": "flat2-stand-easy",
+  "link": "https://oversized-cotton-tees-iron.liquid.mock.shop/products/stand-easy"
+ },
+ {
+  "kind": "flat",
+  "name": "flat2-shelf-break",
+  "link": "https://ocean-graphic-tees.liquid.mock.shop/products/shelf-break"
+ },
+ {
+  "kind": "flat",
+  "name": "flat2-breakwater-finals",
+  "link": "https://youth-tees.liquid.mock.shop/products/breakwater-finals"
+ },
+ {
+  "kind": "flat",
+  "name": "flat2-daily-standard",
+  "link": "https://common-hem-2b5e45bc-heirloom.liquid.mock.shop/products/daily-standard"
+ }
+]

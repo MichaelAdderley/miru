@@ -1,0 +1,19 @@
+<!doctype html><meta charset=utf8><title>Show-through check</title><pre id=o></pre>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+<script type="module">
+// Paints each layer one flat colour and looks for a lower layer showing inside a higher one. ?n=name,name  &show=1 draws the finds
+import * as T from 'three';import {wear} from './wear.js';
+const q=new URLSearchParams(location.search),W=360,H=640,r=new T.WebGLRenderer();r.setSize(W,H);r.outputColorSpace=T.LinearSRGBColorSpace;r.setClearColor('#000');
+const flat=(c,arms)=>{const m=new T.MeshBasicMaterial({color:c,side:T.DoubleSide});if(arms)m.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('void main() {','varying vec3 vP;void main() {vP=position;');s.fragmentShader=s.fragmentShader.replace('void main() {','varying vec3 vP;void main() {if(abs(vP.x)>.24&&vP.y>.5)discard;')};return m};
+const px=new Uint8Array(W*H*4),out=[];window.result=out;
+for(const n of q.get('n').split(',')){const g={scene:await wear(n)},s=new T.Scene();s.add(g.scene);
+g.scene.traverse(o=>{if(o.isMesh){let a=o,k='';while(a){k+=a.name+' ';a=a.parent}o.material=k.includes('pants')?flat('#0f0'):k.includes('shirt')?flat('#00f'):flat('#f00',true)}});
+let bad=0,all=0,worst=0,at=0;for(let v=0;v<12;v++){const a=v*Math.PI/6,c=new T.OrthographicCamera(-.45,.45,1.2,-.4,.1,10);c.position.set(Math.sin(a)*4,.4,Math.cos(a)*4);c.lookAt(0,.4,0);r.render(s,c);const gl=r.getContext();gl.readPixels(0,0,W,H,gl.RGBA,gl.UNSIGNED_BYTE,px);
+let b=0;for(let y=H*.085|0;y<H*.72;y++){let last=0,gapStart=-1,kind=0;for(let x=0;x<=W;x++){const i=(y*W+x)*4,k=x==W?0:px[i]>128?1:px[i+1]>128?2:px[i+2]>128?3:0;if(k)all++;
+// (the neckline is left out: rows stop at about 1.15 m. So are the feet, which show under the raised front hem) a run of a lower layer with the same higher layer straight on both sides
+if(k!==kind){if(kind&&last>kind&&k===last)b+=x-gapStart;last=kind;kind=k;gapStart=x}}}
+// and up and down: skin or a gap between the pants below and the shirt above
+for(let x=W/2-36;x<W/2+36;x++){let last=0,kind=0,from=0;for(let y=H*.085|0;y<H*.72;y++){const i=(y*W+x)*4,k=px[i]>128?1:px[i+1]>128?2:px[i+2]>128?3:0;if(k!==kind){if(kind<2&&last==2&&k==3)b+=y-from;last=kind;kind=k;from=y}}}
+bad+=b;if(b>worst){worst=b;at=v*30}}out.push({n,share:+(100*bad/all).toFixed(3),worst,at});g.scene.traverse(o=>o.geometry?.dispose())}
+out.sort((a,b)=>b.share-a.share);document.querySelector('#o').textContent=out.map(o=>JSON.stringify(o)).join('\n');document.title='ready';
+</script>
