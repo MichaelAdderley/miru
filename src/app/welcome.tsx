@@ -32,7 +32,7 @@ export default function Welcome() {
       <StatusBar style="dark" />
       <Image source={require('../../assets/welcome.jpg')} contentFit="cover" contentPosition="top" style={StyleSheet.absoluteFill} accessible={false} />
       <Image source={require('../../assets/logo.svg')} style={[styles.logo, { top: insets.top + 12.5 }]} accessibilityLabel="Miru" accessible />
-      <View style={[styles.bottom, { paddingBottom: Math.max(insets.bottom, 14) + 10 }]}>
+      <View style={styles.bottom}>
         <Text accessibilityRole="header" maxFontSizeMultiplier={1.2} style={styles.title}>SEE IT ON YOU.{'\n'}KNOW IT’S REAL.</Text>
         {message ? <Text accessibilityLiveRegion="polite" style={styles.message}>{message}</Text> : null}
         <Button kind="black" label="Continue with Email" disabled={busy} onPress={() => router.push('/email')} />
@@ -54,7 +54,7 @@ export default function Welcome() {
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: '#000000' },
   logo: { position: 'absolute', alignSelf: 'center', width: 45.617, height: 35.2176 },
-  bottom: { flex: 1, justifyContent: 'flex-end', paddingHorizontal: 16, gap: 8 },
+  bottom: { flex: 1, justifyContent: 'flex-end', paddingHorizontal: 16, paddingBottom: 72, gap: 8 },
   // In the design the words sit 9 points right of the middle.
   title: { left: 9, marginBottom: 7, fontFamily: displayFont, fontSize: 34, lineHeight: 34, color: '#FFFFFF', textAlign: 'center' },
   message: { padding: 12, borderRadius: 14, borderCurve: 'continuous', overflow: 'hidden', backgroundColor: '#FFFFFF', color: '#000000', fontSize: 15, lineHeight: 21, textAlign: 'center' },
