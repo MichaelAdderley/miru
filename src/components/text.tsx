@@ -1,18 +1,32 @@
 import { StyleSheet, Text as NativeText, type TextProps } from 'react-native';
 
-import { colors, headingFont } from '@/theme';
+import { colors, displayFont } from '@/theme';
 
-type Kind = 'title' | 'heading' | 'body' | 'caption' | 'error';
+type Kind = 'headline' | 'title' | 'body' | 'label' | 'value' | 'error';
 
-export function Text({ kind = 'body', style, ...props }: TextProps & { kind?: Kind }) {
-  const header = kind === 'title' || kind === 'heading';
-  return <NativeText maxFontSizeMultiplier={kind === 'title' ? 1.5 : undefined} accessibilityRole={header ? 'header' : undefined} {...props} style={[styles[kind], style]} />;
+/** `light` is for text on black. */
+export function Text({ kind = 'body', light = false, style, ...props }: TextProps & { kind?: Kind; light?: boolean }) {
+  const header = kind === 'headline' || kind === 'title';
+  return (
+    <NativeText
+      maxFontSizeMultiplier={kind === 'headline' ? 1.2 : undefined}
+      accessibilityRole={header ? 'header' : undefined}
+      // Without this, VoiceOver runs the words on both sides of a line break together.
+      accessibilityLabel={typeof props.children === 'string' && props.children.includes('\n') ? props.children.replace(/\n/g, ' ') : undefined}
+      {...props}
+      style={[styles[kind], light && (kind === 'label' || kind === 'body' ? styles.dim : kind === 'error' ? styles.lightError : styles.light), style]}
+    />
+  );
 }
 
 const styles = StyleSheet.create({
-  title: { fontFamily: headingFont, fontSize: 34, color: colors.title, textTransform: 'uppercase' },
-  heading: { fontFamily: headingFont, fontSize: 20, color: colors.title, textTransform: 'uppercase' },
-  body: { fontSize: 17, lineHeight: 24, color: colors.body },
-  caption: { fontSize: 14, lineHeight: 20, color: colors.caption },
-  error: { fontSize: 15, lineHeight: 21, color: colors.error },
+  headline: { fontFamily: displayFont, fontSize: 52, lineHeight: 52, color: colors.ink, textTransform: 'uppercase' },
+  title: { fontSize: 16, lineHeight: 20, fontWeight: '600', color: colors.ink },
+  body: { fontSize: 16, lineHeight: 22, color: colors.soft },
+  label: { fontSize: 14, lineHeight: 18, color: colors.soft },
+  value: { fontSize: 15, lineHeight: 20, fontWeight: '500', color: colors.ink },
+  error: { fontSize: 15, lineHeight: 21, fontWeight: '500', color: colors.error },
+  light: { color: colors.white },
+  dim: { color: colors.dim },
+  lightError: { color: colors.errorOnBlack },
 });

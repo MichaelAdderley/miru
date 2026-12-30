@@ -3,7 +3,6 @@
   "version": "1.0.0",
   "main": "index.js",
   "dependencies": {
-    "@expo-google-fonts/barlow-condensed": "^0.4.1",
     "@expo-google-fonts/tilt-warp": "^0.4.2",
     "@react-three/fiber": "^9.8.2",
     "expo": "~58.1.5",

@@ -1,10 +1,10 @@
 import RealityKit
 import UIKit
 
-/// The light: soft panels all around, one key light from the upper left, and a light gray backdrop.
+/// The light: soft panels all around, one key light from the upper left, and the gray of the app's cards behind.
 @MainActor
 enum Studio {
-  static let backdrop = UIColor(red: 0.91, green: 0.915, blue: 0.925, alpha: 1)
+  static let backdrop = UIColor(red: 200 / 255, green: 200 / 255, blue: 200 / 255, alpha: 1)
   static let exposure: Float = 0.5
 
   /// A drawing of the room, wrapped around the scene. Its bright areas light the person from every side.

@@ -1,5 +1,7 @@
 # Miru: design notes
 
+> **Replaced on 2026-12-30.** The app now follows the "Claude" page of the Miru file in Figma: gray cards on black, Tilt Warp headlines, and one display mannequin. Its values are in `src/theme.ts`. The notes below describe the first look, and are kept only for history.
+
 **Inspiration:** the Skims iOS app, for its minimalist UI. Borrow the restraint, not the brand. Do not reuse its logo, photography, exact typeface or copy.
 
 **Sources, in order of priority:**

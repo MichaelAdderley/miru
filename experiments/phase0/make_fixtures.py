@@ -1,6 +1,6 @@
 """Makes the Prototype gate's 3D files: python make_fixtures.py  ->  ../../assets/fixtures
 
-One made-up avatar, one shirt in two sizes and one pair of pants. The shirt is shaped to the chest width and length written
+One made-up mannequin, one shirt in two sizes and one pair of pants. The shirt is shaped to the chest width and length written
 in outfit.json, so a real product's numbers can replace the made-up ones. Each piece is saved as GLB and then converted to
 USDZ, and the finished files are measured against the JSON. Needs macOS, for Apple's usdcat, usdzip and usdchecker."""
 import json, subprocess, sys, tempfile
@@ -14,6 +14,7 @@ from trimesh.visual.material import PBRMaterial
 from trimesh.visual.texture import TextureVisuals
 
 from body import Body, N_ID, SCALES
+from mannequin import ArmsDown, faceless
 from outfit import skin
 from pants import STEPS, PantsTemplate, step
 from shirt import ShirtTemplate, export_bytes
@@ -21,7 +22,7 @@ from shirt import ShirtTemplate, export_bytes
 OUT = Path(__file__).resolve().parents[2] / "assets/fixtures"
 # Made up. The size comparison in the app uses the same person, so the avatar and the numbers agree.
 PERSON = dict(height=177, weight=75) | {m["area"]: m["value"] for m in json.loads((OUT / "outfit.json").read_text())["wearer"]}
-SKIN, IVORY, BLUE = (205, 192, 182), (236, 232, 224), (62, 78, 104)
+PLASTER, IVORY, BLUE = (226, 224, 220), (236, 232, 224), (62, 78, 104)
 TURNS = np.linspace(-np.pi, np.pi, 72, endpoint=False)
 CLOSE = 1.0  # cm a finished file may differ from the JSON
 
@@ -137,12 +138,12 @@ def underarm(p, faces):
     return first - 0.5 if first else max(single)
 
 
-def measured(slot, glb):
-    """What a finished file measures, in cm."""
+def measured(slot, glb, pit):
+    """What a finished file measures, in cm. `pit` is where the sleeves joined the body before the arms came down."""
     (mesh,) = trimesh.load(glb, process=False).geometry.values()
     p, faces = mesh.vertices * 100, mesh.faces
     if slot == "shirt":
-        return {"chest": loops(p, faces, underarm(p, faces) - 2)[0] / 2, "length": np.ptp(p[:, 1])}
+        return {"chest": loops(p, faces, pit - 2)[0] / 2, "length": np.ptp(p[:, 1])}
     crotch = max(y for y in np.arange(p[:, 1].min() + 20, p[:, 1].max(), 0.25) if len(loops(p, faces, y)) == 2)
     edges, uses = np.unique(np.sort(faces[:, [[0, 1], [1, 2], [2, 0]]].reshape(-1, 2), 1), axis=0, return_counts=True)
     rim = p[np.unique(edges[uses == 1]), 1]
@@ -228,20 +229,27 @@ if __name__ == "__main__":
     edges, uses = np.unique(np.sort(S.faces[:, [[0, 1], [1, 2], [2, 0]]].reshape(-1, 2), 1), axis=0, return_counts=True)
     rim = np.unique(edges[uses == 1])
     S.collar = np.setdiff1d(rim[S.sleeve[rim] < 0.3], S.hem)
-    v = B.fit([PERSON])[0][0].numpy()
-    v[:, 1] -= v[:, 1].min()
+    fitted, _, identity, scales = B.fit([PERSON])
+    v = fitted[0].numpy()
+    floor = v[:, 1].min()
+    v[:, 1] -= floor
 
     pants = P.build(v, np.linspace(0.54, 0.36, STEPS))
     shapes = [("pants", outfit["pants"]["sizes"][0], pants, P.faces)]
     for size in outfit["shirt"]["sizes"]:
         shapes.append(("shirt", size, sized_shirt(S, v, pants, **size["measurements"]), S.faces))
-    body = skin(S, P, v, shapes[1][2], pants)  # the smaller shirt covers the least, so its body suits both
+    # The clothes were shaped on the person. The mannequin takes over from here.
+    display, P.faces_all = faceless(B, v)
+    body = skin(S, P, display, shapes[1][2], pants)  # the smaller shirt covers the least, so its body suits both
 
-    save("avatar", "body", piece(body.vertices, body.faces, SKIN, 0.75))
+    lower = ArmsDown(B, v, identity[0], scales[0], floor)
+    save("avatar", "body", piece(lower(body.vertices), body.faces, PLASTER, 0.75))
     wrong = False
     for slot, size, p, faces in shapes:
-        save(size["file"], slot, piece(p, faces, *((IVORY, 0.9) if slot == "shirt" else (BLUE, 0.9))))
-        for point, got in measured(slot, OUT / f"{size['file']}.glb").items():
+        pit = underarm(p, faces) if slot == "shirt" else None
+        worn = lower(p, S.sleeve, pit) if slot == "shirt" else p
+        save(size["file"], slot, piece(worn, faces, *((IVORY, 0.9) if slot == "shirt" else (BLUE, 0.9))))
+        for point, got in measured(slot, OUT / f"{size['file']}.glb", pit).items():
             want = size["measurements"][point]
             wrong |= abs(got - want) > CLOSE
             print(f"   {point}: {got:.1f} cm in 3D, {want} cm in outfit.json{'   <-- too far off' if abs(got - want) > CLOSE else ''}")

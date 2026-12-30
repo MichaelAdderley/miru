@@ -22,8 +22,8 @@ type Pose = { turn: number; zoom: number; clear: number; feet: boolean };
 const STEP = Math.PI / 4;
 const FOV = 28;
 // Metres that must fit at zoom 1: head to toe, and hand to hand. Wider bodies get more room.
-const TALL = 2.15;
-const WIDE = 1.55;
+const TALL = 2.58;
+const WIDE = 1.2;
 // The same, looking at the shoes.
 const FEET = { tall: 0.62, wide: 0.62, middle: 0.22 };
 // The iOS Simulator draws 3D without graphics hardware, which is very slow at full size. There, draw at half size.
@@ -139,7 +139,7 @@ function Model({ files, pose, onShown, ...worn }: Worn & { files: Shown; pose: R
     const visible = size.height * clear;
     if (group.current) group.current.rotation.y = turn;
     // Zooming in also moves up towards the shirt.
-    const height = feet ? FEET.middle : 0.93 + Math.min(zoom - 1, 0.8) * 0.4;
+    const height = feet ? FEET.middle : 0.97 + Math.min(zoom - 1, 0.8) * 0.4;
     const distance = Math.max(feet ? FEET.tall : TALL, ((feet ? FEET.wide : wide) * visible) / size.width) / (2 * Math.tan((FOV * Math.PI) / 360));
     camera.position.set(0, height, distance / zoom);
     camera.lookAt(0, height, 0);
@@ -242,7 +242,7 @@ function Stage({ body, layers, label, covered, feet, ...worn }: Props) {
           <Model files={files} {...worn} pose={pose} onShown={() => setShown(true)} />
         </Canvas>
       ) : null}
-      {shown ? null : <ActivityIndicator style={StyleSheet.absoluteFill} color={colors.accent} />}
+      {shown ? null : <ActivityIndicator style={StyleSheet.absoluteFill} color={colors.ink} />}
     </View>
   );
 }
@@ -260,14 +260,14 @@ class Failsafe extends Component<PropsWithChildren<{ onRetry: () => void }>, { f
     return (
       <View style={[styles.stage, styles.failed]}>
         <Text style={styles.center}>We couldn&apos;t open this in 3D.</Text>
-        <Button kind="outlined" label="Try again" onPress={this.props.onRetry} />
+        <Button label="Try again" onPress={this.props.onRetry} />
       </View>
     );
   }
 }
 
 const styles = StyleSheet.create({
-  stage: { flex: 1, backgroundColor: colors.surface },
+  stage: { flex: 1, backgroundColor: colors.card },
   half: { flex: 0, width: '50%', height: '50%', transform: [{ scale: 2 }], transformOrigin: 'top left' },
   failed: { justifyContent: 'center', padding: 24, gap: 16 },
   center: { textAlign: 'center' },

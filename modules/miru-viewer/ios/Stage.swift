@@ -45,9 +45,9 @@ final class Stage: UIView, UIGestureRecognizerDelegate {
   private var height = Stage.middle
   private var move: (link: CADisplayLink, start: CFTimeInterval, turn: Float, by: Float, tilt: Float)?
 
-  private static let middle: Float = 0.89
+  private static let middle: Float = 0.97
   private static let field: Float = 28 // degrees, top to bottom
-  private static let room = (tall: Float(2.05), wide: Float(1.45)) // metres that fit on screen at zoom 1
+  private static let room = (tall: Float(2.58), wide: Float(1.2)) // metres that fit on screen at zoom 1, with room for the words above and below
 
   override init(frame: CGRect) {
     super.init(frame: frame)
