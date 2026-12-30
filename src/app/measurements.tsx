@@ -1,100 +1,108 @@
 import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
-import { ActivityIndicator, StyleSheet, Switch, View } from 'react-native';
+import { useState } from 'react';
+import { Alert, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { Field } from '@/components/field';
 import { Screen } from '@/components/screen';
 import { Text } from '@/components/text';
-import { startJob } from '@/lib/jobs';
-import { useSession } from '@/lib/session';
-import { fill, suggest, TAPES, type Average, type Tape } from '@/lib/suggest';
-import { supabase } from '@/lib/supabase';
-import { convert, EMPTY, toBody, toEntry, type Body, type Entry, type Units } from '@/lib/units';
+import { EMPTY, read, switchUnits, toForm, update, type BodyArea, type Form, type Units } from '@/lib/body';
+import { bodyChart, shirt } from '@/lib/fixture';
+import { useSaved } from '@/lib/saved';
+import { suggest, TAPES, type Average, type Tape } from '@/lib/suggest';
 import { colors, radius } from '@/theme';
 
-const TAPE: { field: Tape; label: string; hint: string }[] = [
-  { field: 'chest', label: 'Chest', hint: 'Around the fullest part, under your arms.' },
-  { field: 'waist', label: 'Waist', hint: 'Around the narrowest part. This is usually bigger than your pants size.' },
-  { field: 'hips', label: 'Hips', hint: 'Around the widest part of your seat.' },
+const TAPE: { area: Tape | 'inseam'; label: string; hint: string }[] = [
+  { area: 'chest', label: 'Chest', hint: 'Around the fullest part, under your arms.' },
+  { area: 'waist', label: 'Waist', hint: 'Around the narrowest part. This is usually bigger than your pants size.' },
+  { area: 'hips', label: 'Hips', hint: 'Around the widest part of your seat.' },
+  { area: 'inseam', label: 'Inseam', hint: 'Inside your leg, from the crotch down to where you want pants to end.' },
 ];
+/** What the shirt's size chart lists. The rest is optional. */
+const NEEDED = new Set<string>(bodyChart?.rows.map(({ area }) => area));
+const day = (iso: string) => new Date(iso).toLocaleDateString(undefined, { dateStyle: 'medium' });
 
 export default function Measurements() {
-  const { session } = useSession();
-  const user = session!.user.id;
-  const [units, setUnits] = useState<Units>('imperial');
-  const [entry, setEntry] = useState<Entry>(EMPTY);
+  const { profile, keepProfile, forgetBody } = useSaved();
+  const mine = profile?.kind === 'mine' ? profile : null;
+  const before = mine?.measurements ?? [];
+  const [units, setUnits] = useState<Units>(mine?.units ?? 'imperial');
+  const [form, setForm] = useState<Form>(() => (mine ? toForm(mine.measurements, mine.units) : EMPTY));
   const [average, setAverage] = useState<Average | null>(null);
-  const [suggested, setSuggested] = useState<Tape[]>([]); // filled in by us, and not changed since
-  const [agreed, setAgreed] = useState(false);
-  const [asked, setAsked] = useState(false); // agreed on an earlier visit
-  const [loading, setLoading] = useState(true);
+  /** Filled in by us, and not typed over since. */
+  const [estimated, setEstimated] = useState<BodyArea[]>(() => before.filter(({ obtained }) => obtained === 'estimated').map(({ area }) => area));
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
 
-  useEffect(() => {
-    void (async () => {
-      const [profile, saved] = await Promise.all([
-        supabase.from('profiles').select('units,consented_at'),
-        supabase.from('measurements').select('height_cm,weight_kg,chest_cm,waist_cm,hips_cm'),
-      ]);
-      const mine = (profile.data?.[0]?.units as Units | undefined) ?? 'imperial';
-      setUnits(mine);
-      setAsked(Boolean(profile.data?.[0]?.consented_at));
-      const row = saved.data?.[0] as Record<keyof Body, number | string> | undefined;
-      if (row) setEntry(toEntry(Object.fromEntries(Object.entries(row).map(([key, value]) => [key, Number(value)])) as Body, mine));
-      setLoading(false);
-    })();
-  }, []);
+  const isEstimate = (area: BodyArea) => estimated.includes(area) && form[area].trim() !== '';
+  const open = TAPES.filter((tape) => !form[tape].trim() || estimated.includes(tape));
+  const canEstimate = open.length > 0 && suggest(form, units, 'men') !== null;
 
-  const set = (field: keyof Entry) => (text: string) => {
-    const left = suggested.filter((tape) => tape !== field);
-    setSuggested(left);
-    // A new height or weight changes the suggestions still in use.
-    setEntry((now) => (average ? fill({ ...now, [field]: text }, units, average, left) : { ...now, [field]: text }));
+  function estimate(now: Form, shown: Units, from: Average, areas: Tape[]): Form {
+    const sizes = suggest(now, shown, from);
+    return { ...now, ...Object.fromEntries(areas.map((area) => [area, sizes?.[area] ?? ''])) };
+  }
+
+  const set = (field: keyof Form) => (text: string) => {
+    const left = estimated.filter((area) => area !== field);
+    setEstimated(left);
+    const next = { ...form, [field]: text };
+    // A new height or weight changes the estimates still in use.
+    const again = average && (field === 'feet' || field === 'height' || field === 'weight');
+    setForm(again ? estimate(next, units, average, TAPES.filter((tape) => left.includes(tape))) : next);
   };
 
   function choose(next: Average) {
-    const fields = TAPES.filter((tape) => !entry[tape].trim() || suggested.includes(tape));
     setAverage(next);
-    setSuggested(fields);
-    setEntry(fill(entry, units, next, fields));
+    setEstimated(open);
+    setForm(estimate(form, units, next, open));
     setMessage(null);
   }
 
   function change(next: Units) {
-    if (next === units) return;
-    const now = convert(entry, units, next);
-    setEntry(average ? fill(now, next, average, suggested) : now);
+    setForm(switchUnits(form, units, next));
     setUnits(next);
   }
 
   async function save() {
-    const body = toBody(entry, units);
-    if (typeof body === 'string') return setMessage(body);
-    if (!asked && !agreed) return setMessage('Turn on the switch to agree before we save your measurements.');
+    const values = read(form, units);
+    if (typeof values === 'string') return setMessage(values);
+    if (!Object.keys(values).length) return setMessage('Enter at least one measurement.');
     setBusy(true);
     setMessage(null);
-    const profile = await supabase.from('profiles').update({ units, ...(!asked && { consented_at: new Date().toISOString() }) }).eq('user_id', user);
-    const saved = profile.error ? profile : await supabase.from('measurements').upsert({ user_id: user, ...body, updated_at: new Date().toISOString() });
-    if (saved.error) {
+    try {
+      await keepProfile({ kind: 'mine', units, measurements: update(before, values, units, estimated, new Date().toISOString()) });
+      router.dismissTo('/');
+    } catch {
+      setMessage('We couldn’t save your measurements on this iPhone. Try again.');
       setBusy(false);
-      return setMessage("We couldn't save your measurements. Check your internet and try again.");
     }
-    const job = await startJob(user, { kind: 'avatar' });
-    setBusy(false);
-    if ('message' in job) return setMessage(job.message);
-    router.dismissTo('/');
   }
 
-  if (loading) return <Screen><ActivityIndicator color={colors.accent} /></Screen>;
+  async function erase() {
+    setBusy(true);
+    setMessage(null);
+    try {
+      await forgetBody();
+      router.dismissTo('/welcome');
+    } catch {
+      setMessage('We couldn’t delete everything, so some of your data is still on this iPhone. Try again.');
+      setBusy(false);
+    }
+  }
+
+  const askToDelete = () =>
+    Alert.alert('Delete your avatar and body data?', 'This deletes your avatar, measurements, size choices and fit results from this iPhone. It can’t be undone. Your saved product links stay. Older iPhone backups may still have a copy.', [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Delete', style: 'destructive', onPress: () => void erase() },
+    ]);
 
   const small = units === 'imperial' ? 'in' : 'cm';
-  const canSuggest = suggest(entry, units, 'men') !== null && TAPES.some((tape) => !entry[tape].trim() || suggested.includes(tape));
   return (
     <Screen typing>
       <Text kind="title">Your measurements</Text>
-      <Text>Use a soft tape measure over thin clothing. Keep it snug, not tight.</Text>
+      <Text>Use a soft tape measure over thin clothing. Keep it snug, not tight. Leave out anything you don’t want to add.</Text>
+      <Text kind="caption">Miru saves these in the app on your iPhone and doesn’t send them anywhere. You don’t need an account or internet. Your iPhone backups may include them.</Text>
       <View style={styles.pair}>
         {(['imperial', 'metric'] as const).map((item) => (
           <View key={item} style={styles.half}>
@@ -103,48 +111,45 @@ export default function Measurements() {
         ))}
       </View>
 
-      <Text kind="heading">Height</Text>
-      <View style={styles.pair}>
-        {units === 'imperial' ? <Amount label="Height, feet" unit="ft" value={entry.feet} onChange={set('feet')} /> : null}
-        <Amount label={units === 'imperial' ? 'Height, inches' : 'Height, centimeters'} unit={small} value={entry.height} onChange={set('height')} />
-      </View>
-      <Text kind="heading">Weight</Text>
-      <View style={styles.pair}><Amount label="Weight" unit={units === 'imperial' ? 'lb' : 'kg'} value={entry.weight} onChange={set('weight')} /></View>
-      {canSuggest ? (
-        <View style={styles.suggest}>
-          <Text kind="heading">No tape measure?</Text>
-          <Text kind="caption">Fill in typical sizes for your height and weight. Yours may be a few {units === 'imperial' ? 'inches' : 'centimeters'} different, so measure when you can.</Text>
-          <View style={styles.pair}>
-            {(['men', 'women'] as const).map((item) => {
-              const chosen = average === item && suggested.length > 0;
-              return (
-                <View key={item} style={styles.half}>
-                  <Button kind={chosen ? 'filled' : 'outlined'} selected={chosen} label={item === 'men' ? "Men's sizes" : "Women's sizes"} onPress={() => choose(item)} />
-                </View>
-              );
-            })}
+      {TAPE.map(({ area, label, hint }) => {
+        const saved = before.find((item) => item.area === area);
+        const guess = isEstimate(area);
+        return (
+          <View key={area} style={styles.group}>
+            <View style={styles.title}>
+              <Text kind="heading">{label}</Text>
+              {guess ? <Text kind="caption" style={styles.estimate}>Estimate</Text> : NEEDED.has(area) ? <Text kind="caption">Needed for the {shirt.name}</Text> : <Text kind="caption">Optional</Text>}
+            </View>
+            <Text kind="caption">{hint}</Text>
+            <View style={styles.pair}><Amount label={guess ? `${label}, estimate` : label} unit={small} value={form[area]} onChange={set(area)} /></View>
+            {saved ? <Text kind="caption">{saved.obtained === 'estimated' ? 'Estimated' : 'Entered'} {day(saved.editedAt)}</Text> : null}
           </View>
-        </View>
-      ) : null}
-      {TAPE.map(({ field, label, hint }) => (
-        <View key={field} style={styles.group}>
-          <View style={styles.title}>
-            <Text kind="heading">{label}</Text>
-            {suggested.includes(field) && entry[field] ? <Text kind="caption">Suggested</Text> : null}
-          </View>
-          <Text kind="caption">{hint}</Text>
-          <View style={styles.pair}><Amount label={suggested.includes(field) && entry[field] ? `${label}, suggested` : label} unit={small} value={entry[field]} onChange={set(field)} /></View>
-        </View>
-      ))}
+        );
+      })}
 
-      {asked ? null : (
+      <View style={styles.box}>
+        <Text kind="heading">No tape measure?</Text>
+        <Text kind="caption">Add your height and weight to estimate the sizes you left empty. Estimates can be a few {units === 'imperial' ? 'inches' : 'centimeters'} off, so they stay labeled and are never used to suggest a size.</Text>
         <View style={styles.pair}>
-          <Switch accessibilityLabel="I'm 18 or older and agree" trackColor={{ true: colors.accent }} value={agreed} onValueChange={setAgreed} />
-          <Text kind="caption" style={styles.half}>I&apos;m 18 or older, and Miru can store my measurements and 3D body to show clothes on me. I can delete them at any time in Account.</Text>
+          {units === 'imperial' ? <Amount label="Height, feet" unit="ft" value={form.feet} onChange={set('feet')} /> : null}
+          <Amount label={units === 'imperial' ? 'Height, inches' : 'Height, centimeters'} unit={small} value={form.height} onChange={set('height')} />
         </View>
-      )}
+        <View style={styles.pair}><Amount label="Weight" unit={units === 'imperial' ? 'lb' : 'kg'} value={form.weight} onChange={set('weight')} /></View>
+        {canEstimate ? (
+          <View style={styles.pair}>
+            {(['men', 'women'] as const).map((item) => (
+              <View key={item} style={styles.half}>
+                <Button kind={average === item && estimated.length ? 'filled' : 'outlined'} selected={average === item && estimated.length > 0} label={item === 'men' ? 'Men’s sizes' : 'Women’s sizes'} onPress={() => choose(item)} />
+              </View>
+            ))}
+          </View>
+        ) : null}
+      </View>
+
       {message ? <Text kind="error" accessibilityLiveRegion="polite">{message}</Text> : null}
-      <Button label="Build my body" busy={busy} onPress={save} />
+      <Button label="Save" busy={busy} onPress={save} />
+      <Button kind="plain" label="Cancel" disabled={busy} onPress={() => router.back()} />
+      {mine ? <Button kind="danger" label="Delete avatar and body data" disabled={busy} onPress={askToDelete} /> : null}
     </Screen>
   );
 }
@@ -162,6 +167,7 @@ const styles = StyleSheet.create({
   pair: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   half: { flex: 1 },
   group: { gap: 8 },
-  title: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between' },
-  suggest: { gap: 12, padding: 16, borderRadius: radius, borderCurve: 'continuous', backgroundColor: colors.surface },
+  title: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between', columnGap: 12 },
+  estimate: { color: colors.title, fontWeight: '700' },
+  box: { gap: 12, padding: 16, borderRadius: radius, borderCurve: 'continuous', backgroundColor: colors.surface },
 });

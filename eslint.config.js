@@ -12,4 +12,9 @@ module.exports = defineConfig([
     files: ['src/components/model-viewer.tsx'],
     rules: { 'react/no-unknown-property': 'off' },
   },
+  {
+    // Metro only bundles 3D files that are named in a require.
+    files: ['src/lib/fixture.ts'],
+    rules: { '@typescript-eslint/no-require-imports': ['warn', { allow: ['\\.(usdz|glb)$'] }] },
+  },
 ]);

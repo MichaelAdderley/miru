@@ -1,5 +1,7 @@
 # Setup: the steps that need your accounts
 
+> **For the old version only.** These steps belong to the `cloud-version` tag. The app no longer uses accounts or a server. See [docs/MIGRATION.md](docs/MIGRATION.md).
+
 Everything below was built and tested on a Mac with stand-ins. These steps connect the real services.
 Enter keys and passwords yourself, and never paste a secret key into chat, the app or git.
 

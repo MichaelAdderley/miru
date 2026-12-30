@@ -1,51 +1,44 @@
-import * as AppleAuthentication from 'expo-apple-authentication';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/button';
-import { signInWithApple } from '@/lib/sign-in';
+import { useSaved } from '@/lib/saved';
 import { displayFont } from '@/theme';
 
+/** First launch, and after deleting the body data. */
 export default function Welcome() {
-  const insets = useSafeAreaInsets();
-  const [apple, setApple] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState<string | null>(null);
-
+  const { top } = useSafeAreaInsets();
+  const { deleted, outfit, keepProfile } = useSaved();
+  const [failed, setFailed] = useState(false);
+  const kept = outfit ? ' Your saved products were kept.' : '';
+  const message = failed
+    ? { title: 'That didn’t work', text: 'We couldn’t save your choice on this iPhone. Try again.' }
+    : deleted
+      ? { title: '✓ Avatar and body data deleted', text: `They’re no longer in Miru on this iPhone.${kept}` }
+      : null;
+  const spoken = message && `${message.title.replace('✓ ', '')}. ${message.text}`;
+  // iPhones don't read new text on their own.
   useEffect(() => {
-    void AppleAuthentication.isAvailableAsync().then(setApple);
-  }, []);
-
-  async function continueWithApple() {
-    if (busy) return;
-    setBusy(true);
-    setMessage(await signInWithApple());
-    setBusy(false);
-  }
+    if (spoken) AccessibilityInfo.announceForAccessibility(spoken);
+  }, [spoken]);
 
   return (
     <View style={styles.page}>
-      <StatusBar style="dark" />
       <Image source={require('../../assets/welcome.jpg')} contentFit="cover" contentPosition="top" style={StyleSheet.absoluteFill} accessible={false} />
-      <Image source={require('../../assets/logo.svg')} style={[styles.logo, { top: insets.top + 12.5 }]} accessibilityLabel="Miru" accessible />
+      <Image source={require('../../assets/logo.svg')} style={[styles.logo, { top: top + 12.5 }]} accessibilityLabel="Miru" accessible />
       <View style={styles.bottom}>
         <Text accessibilityRole="header" maxFontSizeMultiplier={1.2} style={styles.title}>SEE IT ON YOU.{'\n'}KNOW IT’S REAL.</Text>
-        {message ? <Text accessibilityLiveRegion="polite" style={styles.message}>{message}</Text> : null}
-        <Button kind="black" label="Continue with Email" disabled={busy} onPress={() => router.push('/email')} />
-        {apple && !busy ? (
-          <AppleAuthentication.AppleAuthenticationButton
-            buttonType={AppleAuthentication.AppleAuthenticationButtonType.CONTINUE}
-            buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle.WHITE}
-            cornerRadius={14}
-            style={styles.apple}
-            onPress={continueWithApple}
-          />
+        {message ? (
+          <View accessible accessibilityLabel={spoken!} style={styles.message}>
+            <Text style={styles.messageTitle}>{message.title}</Text>
+            <Text style={styles.messageText}>{message.text}</Text>
+          </View>
         ) : null}
-        {busy ? <ActivityIndicator color="#000000" style={[styles.apple, styles.waiting]} /> : null}
+        <Button kind="black" label="Enter my measurements" onPress={() => router.push('/measurements')} />
+        <Button kind="white" label="Try a sample" detail="A made-up person, not you" onPress={() => keepProfile({ kind: 'sample' }).catch(() => setFailed(true))} />
       </View>
     </View>
   );
@@ -57,7 +50,7 @@ const styles = StyleSheet.create({
   bottom: { flex: 1, justifyContent: 'flex-end', paddingHorizontal: 16, paddingBottom: 72, gap: 8 },
   // In the design the words sit 9 points right of the middle.
   title: { left: 9, marginBottom: 7, fontFamily: displayFont, fontSize: 34, lineHeight: 34, color: '#FFFFFF', textAlign: 'center' },
-  message: { padding: 12, borderRadius: 14, borderCurve: 'continuous', overflow: 'hidden', backgroundColor: '#FFFFFF', color: '#000000', fontSize: 15, lineHeight: 21, textAlign: 'center' },
-  apple: { height: 54, width: '100%' },
-  waiting: { backgroundColor: '#FFFFFF', borderRadius: 14, borderCurve: 'continuous' },
+  message: { padding: 14, gap: 2, borderRadius: 14, borderCurve: 'continuous', backgroundColor: '#FFFFFF' },
+  messageTitle: { color: '#000000', fontSize: 17, lineHeight: 23, fontWeight: '700', textAlign: 'center' },
+  messageText: { color: '#000000', fontSize: 15, lineHeight: 21, textAlign: 'center' },
 });

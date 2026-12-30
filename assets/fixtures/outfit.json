@@ -1,0 +1,59 @@
+{
+  "note": "Everything here is made up for testing. Put a real product's own numbers in and run experiments/phase0/make_fixtures.py to reshape the 3D files.",
+  "wearer": [
+    { "area": "chest", "landmark": "around the chest, under the arms", "dimension": "circumference", "value": 99, "unit": "cm", "confirmed": true },
+    { "area": "waist", "landmark": "natural waist", "dimension": "circumference", "value": 84, "unit": "cm", "confirmed": true },
+    { "area": "hips", "landmark": "fullest part of the hips", "dimension": "circumference", "value": 98, "unit": "cm", "confirmed": true }
+  ],
+  "bodyCharts": [
+    {
+      "type": "body",
+      "unit": "cm",
+      "garment": "shirt",
+      "source": { "kind": "made-up", "url": null, "checkedOn": "2026-12-30" },
+      "scope": { "product": "sample-shirt", "market": "US" },
+      "sizes": ["M", "L"],
+      "rows": [
+        { "area": "chest", "label": "Chest", "landmark": "around the chest, under the arms", "dimension": "circumference", "values": { "M": [93, 99], "L": [99, 105] } },
+        { "area": "waist", "label": "Waist", "landmark": "natural waist", "dimension": "circumference", "values": { "M": [78, 84], "L": [84, 90] } }
+      ]
+    }
+  ],
+  "shirt": {
+    "id": "sample-shirt",
+    "name": "Sample T-shirt",
+    "colorway": "Ivory",
+    "link": null,
+    "market": "US",
+    "source": { "kind": "made-up", "name": "Made-up measurements", "checkedOn": "2026-12-30" },
+    "model": "approximate",
+    "back": "approximate",
+    "describes": "garment",
+    "unit": "cm",
+    "points": {
+      "chest": { "label": "Chest width", "landmark": "around the chest, under the arms", "dimension": "flat-width", "halfOfCircumference": true, "how": "Laid flat, straight across, 2 cm below the armpits" },
+      "length": { "label": "Length", "landmark": null, "dimension": "length", "how": "Top of the shoulder beside the collar, straight down to the hem" }
+    },
+    "sizes": [
+      { "label": "M", "file": "shirt-m", "measurements": { "chest": 54, "length": 71 } },
+      { "label": "L", "file": "shirt-l", "measurements": { "chest": 58, "length": 73 } }
+    ]
+  },
+  "pants": {
+    "id": "sample-pants",
+    "name": "Sample pants",
+    "colorway": "Dark blue",
+    "link": null,
+    "market": "US",
+    "source": { "kind": "made-up", "name": "Made-up measurements", "checkedOn": "2026-12-30" },
+    "model": "approximate",
+    "back": "approximate",
+    "describes": "garment",
+    "unit": "cm",
+    "points": {
+      "waist": { "label": "Waistband width", "landmark": "where the waistband sits", "dimension": "flat-width", "halfOfCircumference": true, "how": "Laid flat, straight across the top" },
+      "inseam": { "label": "Inseam", "landmark": "crotch to hem", "dimension": "length", "how": "Crotch straight down to the hem" }
+    },
+    "sizes": [{ "label": "M", "file": "pants-m", "measurements": { "waist": 51, "inseam": 73 } }]
+  }
+}

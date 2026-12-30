@@ -8,22 +8,17 @@ import { useEffect } from 'react';
 import { Button } from '@/components/button';
 import { Screen } from '@/components/screen';
 import { Text } from '@/components/text';
-import { reportError } from '@/lib/errors';
-import { SessionProvider, useSession } from '@/lib/session';
-import { isConfigured } from '@/lib/supabase';
-import { colors, displayFont, headingFont } from '@/theme';
+import { SavedProvider, useOpenStore, useSaved } from '@/lib/saved';
+import { displayFont, headingFont } from '@/theme';
 
 void SplashScreen.preventAutoHideAsync();
 
-export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
-  useEffect(() => {
-    void SplashScreen.hideAsync();
-    void reportError(error);
-  }, [error]);
+export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
+  useEffect(() => void SplashScreen.hideAsync(), []);
   return (
     <Screen>
       <Text kind="title">Something went wrong</Text>
-      <Text>Your saved items are safe. Try opening this screen again.</Text>
+      <Text>Try opening this screen again.</Text>
       <Button label="Try again" onPress={retry} />
     </Screen>
   );
@@ -31,52 +26,36 @@ export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
 
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({ [headingFont]: BarlowCondensed_600SemiBold, [displayFont]: TiltWarp_400Regular });
-  if (!fontsLoaded && !fontError) return null;
-  if (!isConfigured) return <NotConfigured />;
-  return (
-    <SessionProvider>
-      <StatusBar style="auto" />
-      <Navigator />
-    </SessionProvider>
-  );
-}
-
-function Navigator() {
-  const { ready, session } = useSession();
+  const { store, retry } = useOpenStore();
+  const done = (fontsLoaded || fontError !== null) && store !== null;
   useEffect(() => {
-    if (ready) void SplashScreen.hideAsync();
-  }, [ready]);
-  if (!ready) return null;
+    if (done) void SplashScreen.hideAsync();
+  }, [done]);
+  if (!done) return null;
+  if (store === 'failed')
+    return (
+      <Screen>
+        <Text kind="title">We couldn’t open your saved data</Text>
+        <Text>Nothing was changed or deleted. Try again, or close and reopen Miru.</Text>
+        <Button label="Try again" onPress={retry} />
+      </Screen>
+    );
   return (
-    <Stack
-      screenOptions={{
-        headerTintColor: colors.accent,
-        headerTitleStyle: { fontFamily: headingFont, color: colors.title },
-        headerBackButtonDisplayMode: 'minimal',
-        headerShadowVisible: false,
-        headerStyle: { backgroundColor: colors.background },
-      }}>
-      <Stack.Protected guard={session !== null} redirectTo="welcome">
-        <Stack.Screen name="index" options={{ title: 'Home', headerShown: false }} />
-        <Stack.Screen name="account" options={{ title: 'Account' }} />
-        <Stack.Screen name="measurements" options={{ title: '' }} />
-        <Stack.Screen name="add" options={{ title: '' }} />
-      </Stack.Protected>
-      <Stack.Protected guard={session === null} redirectTo="index">
-        <Stack.Screen name="welcome" options={{ title: 'Welcome', headerShown: false }} />
-        <Stack.Screen name="email" options={{ title: '' }} />
-        <Stack.Screen name="code" options={{ title: '' }} />
-      </Stack.Protected>
-    </Stack>
+    <SavedProvider db={store.db} found={store.found}>
+      <StatusBar style="dark" />
+      <Screens />
+    </SavedProvider>
   );
 }
 
-function NotConfigured() {
-  useEffect(() => void SplashScreen.hideAsync(), []);
+/** The start screen shows until there is a sample or a person to show clothes on. */
+function Screens() {
+  const started = useSaved().profile !== null;
   return (
-    <Screen>
-      <Text kind="title" style={{ marginTop: 80 }}>Not connected yet</Text>
-      <Text>Add the Supabase address and publishable key to .env.local, then restart. SETUP.md has the steps.</Text>
-    </Screen>
+    <Stack screenOptions={{ headerShown: false }}>
+      <Stack.Protected guard={started}><Stack.Screen name="index" /></Stack.Protected>
+      <Stack.Protected guard={!started}><Stack.Screen name="welcome" /></Stack.Protected>
+      <Stack.Screen name="measurements" />
+    </Stack>
   );
 }

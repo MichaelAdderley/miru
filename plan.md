@@ -1,5 +1,7 @@
 # Miru: v1 implementation plan
 
+> **Superseded on 2026-12-30.** [docs/PRD.md](docs/PRD.md) is now the source of truth for Miru. See [docs/MIGRATION.md](docs/MIGRATION.md) for what changes and what comes next. This page is kept as a record of the earlier plan, so don't build from it.
+
 **Status:** Approved 2026-12-27. You approved starting Phase 1 on 2026-12-27, before Phase 0 was finished. Still open from Phase 0: body accuracy on a real person, iPhone speed, Modal cost, likeness, and store permission. Phase 1 is built and tested locally; [SETUP.md](SETUP.md) lists what is left. On 2026-12-28 you asked to skip sign-in setup and get the main flow working first, so parts of Phases 2 and 3 now work on the Mac: measurements (with suggested sizes from height and weight), the 3D body and viewer, sample links, photo upload, color choice, and saved items. [Outfits](#outfits-jacket-shirt-pants-and-shoes) steps 1 to 4 work on the Mac too: the outfit home screen, saved outfits, items that follow a changed body, pants with the shirt tucked in or out, jackets worn open or closed, and shoes built from the photo or from a standard shape. Not built: body photos and approval, notifications, size suggestion, and real store links. Test results are in [RESULTS.md](experiments/phase0/RESULTS.md).
 
 **Goal:** you and about 5 adult testers can build a 3D avatar, add a T-shirt from a link or photo, and view it in 3D on iPhone.

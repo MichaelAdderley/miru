@@ -6,10 +6,8 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 
 import { Button } from '@/components/button';
 import { Text } from '@/components/text';
-import { reportError } from '@/lib/errors';
 import { inside, type Room } from '@/lib/inside';
 import { assemble, type Worn } from '@/lib/layers';
-import { localModel } from '@/lib/models';
 import { stand, type Fit } from '@/lib/stand';
 import { colors } from '@/theme';
 
@@ -35,7 +33,7 @@ const loader = new GLTFLoader();
 
 /** The named pieces in a 3D file, such as body and shirt. */
 async function read(path: string): Promise<Pieces> {
-  const { scene } = await loader.loadAsync(await localModel(path));
+  const { scene } = await loader.loadAsync(path);
   // Skin and cloth are matte, so the cheapest lighting looks the same as the file's own.
   const pieces: Pieces = new Map();
   scene.traverse((item) => {
@@ -160,7 +158,11 @@ function Model({ files, pose, onShown, ...worn }: Worn & { files: Shown; pose: R
   );
 }
 
-/** Shows the person's body with clothes on, each from its own private 3D file. Drag to turn, pinch to zoom. Only draws while something changes. */
+/**
+ * The older viewer, drawn by three.js. It only runs with EXPO_PUBLIC_VIEWER=three, and goes once modules/miru-viewer works on an iPhone.
+ *
+ * Shows the person's body with clothes on, each from its own file on the phone. Drag to turn, pinch to zoom. Only draws while something changes.
+ */
 export function ModelViewer(props: Props) {
   const [attempt, setAttempt] = useState(0);
   return (
@@ -251,13 +253,13 @@ class Failsafe extends Component<PropsWithChildren<{ onRetry: () => void }>, { f
     return { failed: true };
   }
   componentDidCatch(error: unknown) {
-    void reportError(error);
+    if (__DEV__) console.warn('The three.js viewer failed:', error);
   }
   render() {
     if (!this.state.failed) return this.props.children;
     return (
       <View style={[styles.stage, styles.failed]}>
-        <Text style={styles.center}>We couldn&apos;t open this in 3D. Check your internet and try again.</Text>
+        <Text style={styles.center}>We couldn&apos;t open this in 3D.</Text>
         <Button kind="outlined" label="Try again" onPress={this.props.onRetry} />
       </View>
     );

@@ -2,7 +2,7 @@ const { getDefaultConfig } = require('expo/metro-config');
 
 const config = getDefaultConfig(__dirname);
 
-config.resolver.assetExts.push('glb');
+config.resolver.assetExts.push('usdz', 'glb');
 // The 3D experiment's Python tools and outputs are not part of the app.
 config.resolver.blockList = [
   ...[config.resolver.blockList ?? []].flat(),
